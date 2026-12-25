@@ -9,7 +9,7 @@ const helpPanel = document.querySelector('#help-panel');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb9cbd0);
-scene.fog = new THREE.FogExp2(0xb9cbd0, 0.009);
+scene.fog = new THREE.FogExp2(0xb9cbd0, 0.007);
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 500);
 camera.position.set(0, 1.7, 17);
@@ -28,11 +28,55 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 sceneRoot.appendChild(renderer.domElement);
 
+function createSurfaceTexture(baseColor, seed, density = 1800, size = 512) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, size, size);
+
+  let state = seed >>> 0;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+
+  for (let i = 0; i < density; i += 1) {
+    const shade = random() > 0.5 ? 255 : 0;
+    const alpha = 0.025 + random() * 0.075;
+    context.fillStyle = `rgba(${shade}, ${shade}, ${shade}, ${alpha})`;
+    const x = random() * size;
+    const y = random() * size;
+    const radius = 0.4 + random() * 1.8;
+    context.fillRect(x, y, radius, radius);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  return texture;
+}
+
+const asphaltTexture = createSurfaceTexture('#343a3a', 17, 4200);
+asphaltTexture.repeat.set(5, 38);
+
+const pavementTexture = createSurfaceTexture('#aaa99d', 31, 2600);
+pavementTexture.repeat.set(2, 34);
+
+const groundTexture = createSurfaceTexture('#66766a', 53, 5200);
+groundTexture.repeat.set(22, 40);
+
+const concreteTexture = createSurfaceTexture('#8e9690', 79, 2200);
+concreteTexture.repeat.set(2, 2);
+
 const materials = {
-  ground: new THREE.MeshStandardMaterial({ color: 0x66766a, roughness: 1 }),
-  road: new THREE.MeshStandardMaterial({ color: 0x343a3a, roughness: 0.96 }),
-  pavement: new THREE.MeshStandardMaterial({ color: 0xaaa99d, roughness: 1 }),
-  concrete: new THREE.MeshStandardMaterial({ color: 0x8e9690, roughness: 0.94 }),
+  ground: new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundTexture, roughness: 1 }),
+  road: new THREE.MeshStandardMaterial({ color: 0xffffff, map: asphaltTexture, roughness: 0.96 }),
+  pavement: new THREE.MeshStandardMaterial({ color: 0xffffff, map: pavementTexture, roughness: 1 }),
+  concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, map: concreteTexture, roughness: 0.94 }),
   white: new THREE.MeshStandardMaterial({ color: 0xe5e1d4, roughness: 0.88 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x333c3d, roughness: 0.72 }),
   glass: new THREE.MeshStandardMaterial({
@@ -56,7 +100,9 @@ sun.shadow.camera.left = -65;
 sun.shadow.camera.right = 65;
 sun.shadow.camera.top = 65;
 sun.shadow.camera.bottom = -65;
-sun.shadow.normalBias = 0.035;
+sun.shadow.normalBias = 0.025;
+sun.shadow.bias = -0.00015;
+sun.shadow.camera.far = 180;
 scene.add(sun);
 
 const fill = new THREE.DirectionalLight(0xc4dce8, 0.65);
