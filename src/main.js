@@ -259,6 +259,34 @@ document.addEventListener('mousemove', (event) => {
   pitch = THREE.MathUtils.clamp(pitch, -1.25, 1.25);
 });
 
+let touchLookPointer = null;
+let lastTouchX = 0;
+let lastTouchY = 0;
+
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  if (!playing || event.pointerType !== 'touch') return;
+  touchLookPointer = event.pointerId;
+  lastTouchX = event.clientX;
+  lastTouchY = event.clientY;
+  renderer.domElement.setPointerCapture(event.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== touchLookPointer) return;
+  yaw -= (event.clientX - lastTouchX) * 0.004;
+  pitch -= (event.clientY - lastTouchY) * 0.004;
+  pitch = THREE.MathUtils.clamp(pitch, -1.25, 1.25);
+  lastTouchX = event.clientX;
+  lastTouchY = event.clientY;
+});
+
+function stopTouchLook(event) {
+  if (event.pointerId === touchLookPointer) touchLookPointer = null;
+}
+
+renderer.domElement.addEventListener('pointerup', stopTouchLook);
+renderer.domElement.addEventListener('pointercancel', stopTouchLook);
+
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
