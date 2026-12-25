@@ -1,3 +1,4 @@
+import './style.css';
 import * as THREE from 'three';
 
 const sceneRoot = document.querySelector('#scene');
@@ -283,10 +284,32 @@ function setPlaying(value) {
 }
 
 function requestPointerLock() {
-  if (renderer.domElement.requestPointerLock) {
-    renderer.domElement.requestPointerLock();
+  if (!renderer.domElement.requestPointerLock) {
+    status.textContent = 'MOUSE LOOK UNAVAILABLE';
+    return;
+  }
+
+  try {
+    const request = renderer.domElement.requestPointerLock();
+    if (request && typeof request.catch === 'function') {
+      request.catch(() => {
+        status.textContent = 'CLICK THE SCENE TO ENABLE MOUSE LOOK';
+      });
+    }
+  } catch {
+    status.textContent = 'CLICK THE SCENE TO ENABLE MOUSE LOOK';
   }
 }
+
+renderer.domElement.addEventListener('click', () => {
+  if (playing && !pointerLocked && renderer.domElement.requestPointerLock) {
+    requestPointerLock();
+  }
+});
+
+document.addEventListener('pointerlockerror', () => {
+  status.textContent = 'MOUSE LOOK UNAVAILABLE — USE KEYBOARD CONTROLS';
+});
 
 enterButton.addEventListener('click', () => {
   setPlaying(true);
@@ -342,7 +365,18 @@ document.addEventListener('keydown', (event) => {
 });
 
 document.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-window.addEventListener('blur', () => keys.clear());
+function clearInput() {
+  keys.clear();
+  movement.forward = false;
+  movement.backward = false;
+  movement.left = false;
+  movement.right = false;
+}
+
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearInput();
+});
 
 helpToggle.addEventListener('click', () => {
   helpPanel.hidden = !helpPanel.hidden;
