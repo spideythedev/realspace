@@ -6,7 +6,7 @@ The first build is a small procedural town. It is intended to become the startin
 
 ## Run locally
 
-Requires Node.js 20 or later.
+Requires Node.js 20.19+ or 22.12+.
 
 ```sh
 npm install
