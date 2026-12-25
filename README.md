@@ -38,7 +38,7 @@ This is an early foundation. Geometry and materials are deliberately kept separa
 
 ## Development
 
-The project uses JavaScript, Vite, and Three.js. Keep changes focused and test the production build before opening a pull request.
+The project uses JavaScript, Vite, and Three.js r188 (`three@0.188.0`). The renderer currently uses WebGL 2 through `WebGLRenderer`. Keep changes focused and test the production build before opening a pull request.
 
 ## License
 
